@@ -1,1 +1,7 @@
 project_id = "ddmdoodtyepuucptctul"
+
+[functions.analyze-image]
+verify_jwt = false
+
+[functions.planning-chat]
+verify_jwt = false
