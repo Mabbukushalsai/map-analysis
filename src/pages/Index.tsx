@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { Satellite } from "lucide-react";
 import { StepIndicator } from "@/components/StepIndicator";
 import { ImageUpload } from "@/components/ImageUpload";
@@ -10,6 +10,7 @@ import { AnalysisResults } from "@/components/AnalysisResults";
 import { AIChatBox } from "@/components/AIChatBox";
 import { AppStep, Coordinates, FacilityType, AnalysisResult } from "@/types/analysis";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const Index = () => {
   const [step, setStep] = useState<AppStep>('upload');
@@ -56,28 +57,25 @@ const Index = () => {
         setAnalyzeStage(prev => Math.min(prev + 1, 3));
       }, 2000);
 
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-image`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke('analyze-image', {
+        body: {
           imageData: uploadedImage,
           coordinates,
           facilityType: facility,
-        }),
+        },
       });
 
       clearInterval(stageInterval);
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Analysis failed');
+      if (error) {
+        throw new Error(error.message || 'Analysis failed');
       }
 
-      const result = await response.json();
-      setAnalysisResult(result);
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      setAnalysisResult(data);
       setStep('results');
       
       toast({
